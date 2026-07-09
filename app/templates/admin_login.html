@@ -1,0 +1,56 @@
+{% extends "auth_base.html" %}
+
+{% block title %}Admin Login -  SetuMitra{% endblock %}
+
+{% block auth_panel_title %}Keep the marketplace trusted.{% endblock %}
+{% block auth_panel_text %}Review wholesaler applications, verify documents, and approve the suppliers vendors rely on.{% endblock %}
+{% block auth_panel_extra %}
+<ul class="mt-10 space-y-4 text-sm text-slate-300">
+    <li class="flex items-center gap-3">
+        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10"><i data-feather="user-check" class="h-4 w-4"></i></span>
+        Approve or reject wholesaler applications
+    </li>
+    <li class="flex items-center gap-3">
+        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10"><i data-feather="file-text" class="h-4 w-4"></i></span>
+        Review ID and license documents
+    </li>
+    <li class="flex items-center gap-3">
+        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10"><i data-feather="shield" class="h-4 w-4"></i></span>
+        Protect vendors from unverified suppliers
+    </li>
+</ul>
+{% endblock %}
+
+{% block auth_badge %}
+<span class="mb-4 inline-flex items-center gap-2 rounded-full bg-slate-900 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-white">
+    <i data-feather="lock" class="h-3.5 w-3.5"></i>
+    Restricted area
+</span>
+{% endblock %}
+
+{% block auth_heading %}Admin panel{% endblock %}
+{% block auth_subheading %}Sign in with your administrator credentials.{% endblock %}
+
+{% block auth_form %}
+<form method="post" class="space-y-5">
+    <div>
+        <label for="username" class="sk-label">Username</label>
+        <input type="text" id="username" name="username" class="sk-input" placeholder="Admin username"
+               autocomplete="username" required autofocus>
+    </div>
+    <div>
+        <label for="password" class="sk-label">Password</label>
+        <input type="password" id="password" name="password" class="sk-input" placeholder="Admin password"
+               autocomplete="current-password" required>
+    </div>
+    <button type="submit" class="sk-btn sk-btn-lg w-full bg-slate-900 text-white shadow-md shadow-slate-900/20 hover:bg-slate-800">
+        Sign in to admin
+        <i data-feather="arrow-right" class="h-5 w-5"></i>
+    </button>
+</form>
+{% endblock %}
+
+{% block auth_footer %}
+Not an administrator?
+<a href="{{ url_for('main.index') }}" class="font-semibold text-brand-600 hover:text-brand-700 hover:underline">Return to the marketplace</a>
+{% endblock %}

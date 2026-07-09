@@ -1,0 +1,28 @@
+Flask==2.3.3
+Werkzeug==2.3.7
+python-dotenv==1.0.0
+
+# Flask extensions
+Flask-SQLAlchemy==3.0.5
+Flask-Migrate==4.0.5
+Flask-WTF==1.1.1
+Flask-Login==0.6.2
+Flask-CORS==4.0.0
+Flask-RESTful==0.3.10
+Flask-Mail==0.9.1
+Flask-Caching==2.0.2
+Flask-DebugToolbar==0.13.1
+
+# ORM and forms
+SQLAlchemy==2.0.19
+WTForms==3.0.1
+
+# Utilities
+gunicorn==21.2.0
+python-dateutil==2.8.2
+
+# PDF generation
+reportlab==4.0.4
+
+# Generative AI dependency used by routes
+google-generativeai==0.8.6

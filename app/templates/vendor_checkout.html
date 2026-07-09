@@ -1,0 +1,582 @@
+{% extends "vendor_base.html" %}
+
+{% block title %}Checkout -  SetuMitra{% endblock %}
+
+{% block vendor_content %}
+<div class="max-w-6xl mx-auto px-4 py-8">
+    <div class="flex items-center mb-8">
+        <a href="{{ url_for('main.vendor_cart') }}" class="mr-4 flex items-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-200 group">
+            <i data-feather="arrow-left" class="w-6 h-6 mr-2"></i>
+            <span class="font-medium group-hover:underline">Back to Cart</span>
+        </a>
+        <h1 class="text-3xl font-bold" style="color: var(--text-primary);">Checkout</h1>
+    </div>
+
+    <!-- Progress Indicator -->
+    <div class="mb-8">
+        <div class="flex items-center justify-center space-x-8">
+            <div class="flex items-center">
+                <div id="step-1-indicator" class="w-10 h-10 bg-[var(--accent-primary)] text-white rounded-full flex items-center justify-center font-bold">1</div>
+                <span class="ml-2 font-medium" style="color: var(--text-primary);">Review Order</span>
+            </div>
+            <div id="progress-1-2" class="h-1 w-16 bg-[var(--border-primary)]"></div>
+            <div class="flex items-center">
+                <div id="step-2-indicator" class="w-10 h-10 bg-[var(--border-primary)] text-[var(--text-secondary)] rounded-full flex items-center justify-center font-bold">2</div>
+                <span id="step-2-text" class="ml-2 font-medium" style="color: var(--text-secondary);">Address & Payment</span>
+            </div>
+            <div id="progress-2-3" class="h-1 w-16 bg-[var(--border-primary)]"></div>
+            <div class="flex items-center">
+                <div id="step-3-indicator" class="w-10 h-10 bg-[var(--border-primary)] text-[var(--text-secondary)] rounded-full flex items-center justify-center font-bold">3</div>
+                <span id="step-3-text" class="ml-2 font-medium" style="color: var(--text-secondary);">Confirmation</span>
+            </div>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="mb-6 p-4 rounded-lg {% if category == 'success' %}bg-green-100 text-green-700{% elif category == 'warning' %}bg-yellow-100 text-yellow-700{% else %}bg-red-100 text-red-700{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    {% if wholesaler_data %}
+    
+    <!-- Step 1: Order Review -->
+    <div id="step-review" class="checkout-step">
+        <div class="grid lg:grid-cols-3 gap-8">
+            <div class="lg:col-span-2">
+                <div class="interactive-card p-6 mb-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-bold" style="color: var(--text-primary);">Review Your Order</h2>
+                        <a href="{{ url_for('main.vendor_cart') }}" class="gradient-button text-white px-4 py-2 rounded-lg font-medium">Edit Cart</a>
+                    </div>
+                    
+                    {% for wholesaler_id, data in wholesaler_data.items() %}
+                    <div class="mb-8 pb-6 border-b border-[var(--border-primary)] last:border-0">
+                        <h3 class="font-bold text-lg mb-4" style="color: var(--text-primary);">
+                            Order from {{ data['name'] }}
+                        </h3>
+                        
+                        <div class="space-y-4">
+                            {% for item in data['items'] %}
+                            <div class="flex items-center gap-4 py-3">
+                                <img src="{{ url_for('static', filename=item.image_path) if item.image_path else 'https://placehold.co/60x60/e2e8f0/64748b?text=N/A' }}" 
+                                     alt="{{ item.name }}" class="w-16 h-16 rounded-lg object-cover">
+                                <div class="flex-grow">
+                                    <h4 class="font-semibold" style="color: var(--text-primary);">{{ item.name }}</h4>
+                                    <p class="text-sm" style="color: var(--text-secondary);">₹{{ "%.2f"|format(item.price) }} × {{ item.quantity }}</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="font-bold" style="color: var(--text-primary);">₹{{ "%.2f"|format(item.item_total) }}</p>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        
+                        <div class="mt-4 pt-4 border-t border-[var(--border-primary)]">
+                            <div class="flex justify-between">
+                                <span class="font-semibold" style="color: var(--text-primary);">Subtotal</span>
+                                <span class="font-bold" style="color: var(--text-primary);">₹{{ "%.2f"|format(data.subtotal) }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <!-- Order Summary -->
+            <div class="lg:col-span-1">
+                <div class="interactive-card p-6 mb-6">
+                    <h3 class="text-lg font-bold mb-4" style="color: var(--text-primary);">Order Summary</h3>
+                    
+                    <div class="space-y-3">
+                        <div class="flex justify-between">
+                            <span style="color: var(--text-secondary);">Items Total</span>
+                            <span style="color: var(--text-primary);">₹{{ "%.2f"|format(total_amount) }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span style="color: var(--text-secondary);">Delivery Charges</span>
+                            <span style="color: var(--text-primary);">₹0.00</span>
+                        </div>
+                        <div class="pt-3 border-t border-[var(--border-primary)]">
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-lg" style="color: var(--text-primary);">Total Amount</span>
+                                <span class="font-bold text-2xl" style="color: var(--accent-primary);">₹{{ "%.2f"|format(total_amount) }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <button onclick="nextStep()" class="gradient-button w-full text-white font-bold py-4 rounded-xl">
+                    Continue to Address & Payment
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 2: Address & Payment -->
+    <div id="step-address" class="checkout-step hidden">
+        <div class="grid lg:grid-cols-3 gap-8">
+            <div class="lg:col-span-2">
+                <!-- Address Selection -->
+                <div class="interactive-card p-6 mb-6">
+                    <h2 class="text-xl font-bold mb-6" style="color: var(--text-primary);">Delivery Address</h2>
+                    
+                    <div class="space-y-4">
+                        <div class="address-option p-4 border-2 border-[var(--accent-primary)] bg-[var(--background-tertiary)] rounded-lg cursor-pointer">
+                            <div class="flex items-start justify-between">
+                                <div class="flex items-start gap-3">
+                                    <input type="radio" name="address" value="default" checked class="mt-1">
+                                    <div>
+                                        <h4 class="font-semibold" style="color: var(--text-primary);">Home</h4>
+                                        <p class="text-sm" style="color: var(--text-secondary);">
+                                            123, Street Name, City - 400001<br>
+                                            Maharashtra, India<br>
+                                            Phone: +91 9876543210
+                                        </p>
+                                    </div>
+                                </div>
+                                <span class="text-xs px-2 py-1 bg-[var(--accent-primary)] text-white rounded">Default</span>
+                            </div>
+                        </div>
+                        
+                        <button class="w-full p-4 border-2 border-dashed border-[var(--border-primary)] rounded-lg hover:border-[var(--accent-primary)] transition-colors">
+                            <i data-feather="plus" class="w-5 h-5 mx-auto mb-2"></i>
+                            <span style="color: var(--text-secondary);">Add New Address</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Payment Methods -->
+                <div class="interactive-card p-6">
+                    <h2 class="text-xl font-bold mb-6" style="color: var(--text-primary);">Payment Method</h2>
+
+                    <div class="space-y-4">
+                        <div class="payment-option p-4 border border-[var(--border-primary)] rounded-lg cursor-pointer hover:border-[var(--accent-primary)] transition-colors">
+                            <label class="flex items-center cursor-pointer">
+                                <input type="radio" name="payment_method" value="online" checked class="mr-3">
+                                <div class="flex items-center gap-3 flex-grow">
+                                    <i data-feather="credit-card" class="w-6 h-6" style="color: var(--accent-primary);"></i>
+                                    <div>
+                                        <div class="font-medium" style="color: var(--text-primary);">Pay Online</div>
+                                        <div class="text-sm" style="color: var(--text-secondary);">UPI, Cards &amp; NetBanking via Razorpay</div>
+                                    </div>
+                                    <span class="ml-auto text-[10px] font-bold tracking-wide px-2 py-1 rounded-full" style="background: rgba(53,149,255,0.12); color:#3395FF;">RAZORPAY</span>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div class="payment-option p-4 border border-[var(--border-primary)] rounded-lg cursor-pointer hover:border-[var(--accent-primary)] transition-colors">
+                            <label class="flex items-center cursor-pointer">
+                                <input type="radio" name="payment_method" value="cod" class="mr-3">
+                                <div class="flex items-center gap-3">
+                                    <i data-feather="truck" class="w-6 h-6" style="color: var(--accent-primary);"></i>
+                                    <div>
+                                        <div class="font-medium" style="color: var(--text-primary);">Cash on Delivery</div>
+                                        <div class="text-sm" style="color: var(--text-secondary);">Pay when your order arrives</div>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Order Summary (Repeated) -->
+            <div class="lg:col-span-1">
+                <div class="interactive-card p-6 mb-6">
+                    <h3 class="text-lg font-bold mb-4" style="color: var(--text-primary);">Order Summary</h3>
+                    
+                    <div class="space-y-3">
+                        <div class="flex justify-between">
+                            <span style="color: var(--text-secondary);">Items Total</span>
+                            <span style="color: var(--text-primary);">₹{{ "%.2f"|format(total_amount) }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span style="color: var(--text-secondary);">Delivery Charges</span>
+                            <span style="color: var(--text-primary);">₹0.00</span>
+                        </div>
+                        <div class="pt-3 border-t border-[var(--border-primary)]">
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-lg" style="color: var(--text-primary);">Total Amount</span>
+                                <span class="font-bold text-2xl" style="color: var(--accent-primary);">₹{{ "%.2f"|format(total_amount) }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <button onclick="previousStep()" class="w-full py-3 mb-3 border border-[var(--border-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium rounded-xl transition-colors">
+                    Back to Review
+                </button>
+                
+                <button onclick="placeOrder()" class="gradient-button w-full text-white font-bold py-4 rounded-xl">
+                    Place Order
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {% else %}
+    <div class="text-center py-16">
+        <div class="text-6xl mb-6">🛒</div>
+        <h3 class="text-2xl font-bold mb-4" style="color: var(--text-primary);">Your cart is empty</h3>
+        <p class="text-lg mb-8" style="color: var(--text-secondary);">Add some items to your cart before checkout</p>
+        <button onclick="window.location.href='{{ url_for('main.vendor_dashboard') }}'" 
+                class="gradient-button text-white px-8 py-4 rounded-xl font-semibold">
+            Start Shopping
+        </button>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Order Confirmation Modal -->
+<div id="confirmation-modal" class="modal-overlay">
+    <div class="modal-content max-w-md">
+        <div class="text-center">
+            <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i data-feather="check-circle" class="w-8 h-8 text-green-600"></i>
+            </div>
+            <h3 class="text-2xl font-bold mb-2" style="color: var(--text-primary);">Order Confirmed!</h3>
+            <p class="text-lg mb-6" style="color: var(--text-secondary);">Your order has been placed successfully.</p>
+            
+            <div class="space-y-3">
+                <button onclick="downloadReceipt()" class="gradient-button w-full text-white font-bold py-3 rounded-xl">
+                    <i data-feather="download" class="w-5 h-5 inline mr-2"></i>
+                    Download PDF Receipt
+                </button>
+                <button onclick="goToOrders()" class="w-full py-3 border border-[var(--border-primary)] text-[var(--text-primary)] font-medium rounded-xl transition-colors hover:bg-[var(--background-tertiary)]">
+                    View My Orders
+                </button>
+                <button onclick="continueShopping()" class="w-full py-3 text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium transition-colors">
+                    Continue Shopping
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Loading Modal for PDF Generation -->
+<div id="loading-modal" class="modal-overlay">
+    <div class="modal-content max-w-sm">
+        <div class="text-center">
+            <div class="spinner mx-auto mb-4"></div>
+            <h3 class="text-xl font-bold mb-2" style="color: var(--text-primary);">Generating PDF Receipt</h3>
+            <p style="color: var(--text-secondary);">Please wait while we prepare your receipt...</p>
+        </div>
+    </div>
+</div>
+<!-- ===================== Razorpay-style checkout (demo) ===================== -->
+<div id="rzp-overlay" class="rzp-overlay" aria-hidden="true">
+    <div class="rzp-card" role="dialog" aria-modal="true" aria-label="Razorpay payment">
+        <div class="rzp-header">
+            <div class="rzp-merchant">
+                <div class="rzp-logo">S</div>
+                <div>
+                    <div class="rzp-name"> SetuMitra</div>
+                    <div class="rzp-sub">Wholesale marketplace</div>
+                </div>
+            </div>
+            <button type="button" class="rzp-close" onclick="closeRazorpay()" aria-label="Close">&times;</button>
+        </div>
+
+        <div class="rzp-amount-bar">
+            <span>Amount payable</span>
+            <span class="rzp-amount">₹{{ "%.2f"|format(total_amount) }}</span>
+        </div>
+
+        <div class="rzp-test">TEST MODE · No real payment is processed</div>
+
+        <div class="rzp-tabs" role="tablist">
+            <button type="button" class="rzp-tab active" data-tab="upi" onclick="rzpTab('upi')">UPI</button>
+            <button type="button" class="rzp-tab" data-tab="card" onclick="rzpTab('card')">Card</button>
+            <button type="button" class="rzp-tab" data-tab="netbanking" onclick="rzpTab('netbanking')">NetBanking</button>
+        </div>
+
+        <div class="rzp-body">
+            <!-- UPI -->
+            <div class="rzp-panel" data-panel="upi">
+                <div class="rzp-apps">
+                    <button type="button" class="rzp-app"><span class="rzp-app-ic" style="color:#5f259f">◆</span> PhonePe</button>
+                    <button type="button" class="rzp-app"><span class="rzp-app-ic" style="color:#00baf2">◆</span> Paytm</button>
+                    <button type="button" class="rzp-app"><span class="rzp-app-ic" style="color:#34a853">◆</span> GPay</button>
+                </div>
+                <div class="rzp-or"><span>or enter UPI ID</span></div>
+                <input type="text" id="rzp-vpa" class="rzp-input" placeholder="yourname@upi" autocomplete="off" value="streetvendor@okhdfc">
+            </div>
+            <!-- Card -->
+            <div class="rzp-panel" data-panel="card" hidden>
+                <input type="text" id="rzp-card" class="rzp-input" placeholder="Card number" inputmode="numeric" maxlength="19" value="4111 1111 1111 1111">
+                <div class="rzp-row">
+                    <input type="text" class="rzp-input" placeholder="MM / YY" maxlength="7" value="12 / 28">
+                    <input type="text" class="rzp-input" placeholder="CVV" inputmode="numeric" maxlength="3" value="123">
+                </div>
+                <input type="text" class="rzp-input" placeholder="Name on card" value="Raj Patel">
+            </div>
+            <!-- NetBanking -->
+            <div class="rzp-panel" data-panel="netbanking" hidden>
+                <select id="rzp-bank" class="rzp-input">
+                    <option>HDFC Bank</option><option>State Bank of India</option><option>ICICI Bank</option>
+                    <option>Axis Bank</option><option>Kotak Mahindra Bank</option>
+                </select>
+            </div>
+        </div>
+
+        <button type="button" class="rzp-pay" onclick="payNow()">Pay ₹{{ "%.2f"|format(total_amount) }}</button>
+        <div class="rzp-secure"><i data-feather="lock" class="w-3.5 h-3.5"></i> Secured by <b>Razorpay</b></div>
+
+        <!-- processing overlay -->
+        <div id="rzp-processing" class="rzp-status" hidden>
+            <div class="rzp-spinner"></div>
+            <p class="rzp-status-title">Processing payment…</p>
+            <p class="rzp-status-sub">Please do not press back or refresh</p>
+        </div>
+        <!-- success overlay -->
+        <div id="rzp-success" class="rzp-status" hidden>
+            <svg class="rzp-check" viewBox="0 0 52 52" aria-hidden="true">
+                <circle class="rzp-check-circle" cx="26" cy="26" r="24" fill="none"/>
+                <path class="rzp-check-mark" fill="none" d="M14 27l8 8 16-16"/>
+            </svg>
+            <p class="rzp-status-title">Payment successful</p>
+            <p class="rzp-status-sub">Placing your order…</p>
+        </div>
+    </div>
+</div>
+
+<style>
+    .rzp-overlay { display:none; position:fixed; inset:0; z-index:80; background:rgba(2,6,23,0.7); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); align-items:center; justify-content:center; padding:1rem; }
+    .rzp-overlay.visible { display:flex; }
+    .rzp-card { position:relative; width:100%; max-width:400px; background:#fff; color:#162033; border-radius:16px; overflow:hidden; box-shadow:0 24px 70px rgba(2,6,23,0.5); animation:rzpIn .28s cubic-bezier(.2,.8,.2,1); font-family:'Inter',system-ui,sans-serif; }
+    @keyframes rzpIn { from{opacity:0; transform:translateY(16px) scale(.98)} to{opacity:1; transform:none} }
+    .rzp-header { display:flex; align-items:center; justify-content:space-between; padding:16px 18px; background:#0b1f3a; color:#fff; }
+    .rzp-merchant { display:flex; align-items:center; gap:12px; }
+    .rzp-logo { width:40px; height:40px; border-radius:10px; background:linear-gradient(135deg,#3395FF,#0b6bff); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:18px; }
+    .rzp-name { font-weight:700; font-size:15px; line-height:1.1; }
+    .rzp-sub { font-size:11px; opacity:.7; }
+    .rzp-close { background:transparent; border:0; color:#fff; font-size:24px; line-height:1; cursor:pointer; opacity:.8; }
+    .rzp-close:hover { opacity:1; }
+    .rzp-amount-bar { display:flex; align-items:center; justify-content:space-between; padding:14px 18px; background:#f1f5fb; border-bottom:1px solid #e6ecf5; font-size:13px; color:#5b6b85; }
+    .rzp-amount { font-size:20px; font-weight:800; color:#0b1f3a; }
+    .rzp-test { font-size:10.5px; font-weight:700; letter-spacing:.04em; text-align:center; padding:7px; background:#fff7ed; color:#c2630a; border-bottom:1px solid #fde6cc; }
+    .rzp-tabs { display:flex; gap:4px; padding:12px 14px 0; }
+    .rzp-tab { flex:1; padding:9px 0; font-size:13px; font-weight:600; color:#5b6b85; background:transparent; border:0; border-bottom:2px solid transparent; cursor:pointer; }
+    .rzp-tab.active { color:#3395FF; border-bottom-color:#3395FF; }
+    .rzp-body { padding:16px 18px 4px; min-height:132px; }
+    .rzp-apps { display:flex; gap:8px; }
+    .rzp-app { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; padding:10px 4px; font-size:11px; font-weight:600; color:#27364d; border:1px solid #e6ecf5; border-radius:10px; background:#fff; cursor:pointer; transition:border-color .15s, box-shadow .15s; }
+    .rzp-app:hover { border-color:#3395FF; box-shadow:0 2px 10px rgba(51,149,255,.15); }
+    .rzp-app-ic { font-size:18px; }
+    .rzp-or { display:flex; align-items:center; text-align:center; color:#94a3b8; font-size:11px; margin:14px 0 10px; }
+    .rzp-or::before, .rzp-or::after { content:''; flex:1; height:1px; background:#e6ecf5; }
+    .rzp-or span { padding:0 10px; }
+    .rzp-input { width:100%; padding:11px 13px; font-size:14px; color:#162033; border:1px solid #d8e0ee; border-radius:10px; outline:none; margin-bottom:10px; background:#fff; }
+    .rzp-input:focus { border-color:#3395FF; box-shadow:0 0 0 3px rgba(51,149,255,.15); }
+    .rzp-row { display:flex; gap:10px; }
+    .rzp-pay { width:calc(100% - 36px); margin:6px 18px 12px; padding:14px; font-size:15px; font-weight:700; color:#fff; background:#3395FF; border:0; border-radius:12px; cursor:pointer; transition:background .15s; }
+    .rzp-pay:hover { background:#1f7fff; }
+    .rzp-secure { display:flex; align-items:center; justify-content:center; gap:6px; padding-bottom:16px; font-size:11px; color:#7c8aa3; }
+    .rzp-status { position:absolute; inset:0; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; z-index:5; }
+    .rzp-status[hidden] { display:none; }
+    .rzp-panel[hidden] { display:none; }
+    .rzp-status-title { font-size:16px; font-weight:700; color:#0b1f3a; margin-top:8px; }
+    .rzp-status-sub { font-size:12px; color:#7c8aa3; }
+    .rzp-spinner { width:46px; height:46px; border:4px solid #e6ecf5; border-top-color:#3395FF; border-radius:50%; animation:rzpSpin .8s linear infinite; }
+    @keyframes rzpSpin { to{ transform:rotate(360deg) } }
+    .rzp-check { width:64px; height:64px; }
+    .rzp-check-circle { stroke:#16a34a; stroke-width:3; stroke-dasharray:151; stroke-dashoffset:151; animation:rzpCircle .5s ease-out forwards; }
+    .rzp-check-mark { stroke:#16a34a; stroke-width:4; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:48; stroke-dashoffset:48; animation:rzpMark .35s .45s ease-out forwards; }
+    @keyframes rzpCircle { to{ stroke-dashoffset:0 } }
+    @keyframes rzpMark { to{ stroke-dashoffset:0 } }
+    @media (prefers-reduced-motion: reduce) { .rzp-card,.rzp-spinner,.rzp-check-circle,.rzp-check-mark{ animation:none !important } .rzp-check-circle,.rzp-check-mark{ stroke-dashoffset:0 } }
+</style>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let currentStep = 1;
+const totalSteps = 2;
+
+function nextStep() {
+    if (currentStep < totalSteps) {
+        currentStep++;
+        updateProgress();
+        showStep();
+    }
+}
+
+function previousStep() {
+    if (currentStep > 1) {
+        currentStep--;
+        updateProgress();
+        showStep();
+    }
+}
+
+function updateProgress() {
+    // Reset all indicators
+    for (let i = 1; i <= 3; i++) {
+        const indicator = document.getElementById(`step-${i}-indicator`);
+        const text = document.getElementById(`step-${i}-text`);
+        
+        if (i <= currentStep) {
+            indicator.className = "w-10 h-10 bg-[var(--accent-primary)] text-white rounded-full flex items-center justify-center font-bold";
+            if (text) text.style.color = "var(--text-primary)";
+        } else {
+            indicator.className = "w-10 h-10 bg-[var(--border-primary)] text-[var(--text-secondary)] rounded-full flex items-center justify-center font-bold";
+            if (text) text.style.color = "var(--text-secondary)";
+        }
+    }
+    
+    // Update progress bars
+    const progress12 = document.getElementById('progress-1-2');
+    const progress23 = document.getElementById('progress-2-3');
+    
+    progress12.className = currentStep >= 2 ? "h-1 w-16 bg-[var(--accent-primary)]" : "h-1 w-16 bg-[var(--border-primary)]";
+    progress23.className = currentStep >= 3 ? "h-1 w-16 bg-[var(--accent-primary)]" : "h-1 w-16 bg-[var(--border-primary)]";
+}
+
+function showStep() {
+    // Hide all steps
+    document.getElementById('step-review').classList.add('hidden');
+    document.getElementById('step-address').classList.add('hidden');
+    
+    // Show current step
+    if (currentStep === 1) {
+        document.getElementById('step-review').classList.remove('hidden');
+    } else if (currentStep === 2) {
+        document.getElementById('step-address').classList.remove('hidden');
+    }
+}
+
+let rzpMethod = 'upi';
+
+function placeOrder() {
+    const paymentMethod = document.querySelector('input[name="payment_method"]:checked').value;
+
+    if (paymentMethod === 'cod') {
+        // Cash on Delivery — create the order directly
+        submitOrder('cod');
+        return;
+    }
+
+    // Online payment — open the Razorpay-style checkout
+    openRazorpay();
+}
+
+// Submits the real order to the backend (creates orders + order_items)
+function submitOrder(method) {
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '{{ url_for("main.vendor_checkout") }}';
+
+    const paymentInput = document.createElement('input');
+    paymentInput.type = 'hidden';
+    paymentInput.name = 'payment_method';
+    paymentInput.value = method;
+    form.appendChild(paymentInput);
+
+    const addressInput = document.createElement('input');
+    addressInput.type = 'hidden';
+    addressInput.name = 'delivery_address';
+    addressInput.value = 'Home, 123, Street Name, City - 400001, Maharashtra, India';
+    form.appendChild(addressInput);
+
+    document.body.appendChild(form);
+    form.submit();
+}
+
+/* ---- Razorpay-style demo checkout ---- */
+function openRazorpay() {
+    const ov = document.getElementById('rzp-overlay');
+    ov.classList.add('visible');
+    ov.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    if (typeof feather !== 'undefined') feather.replace();
+}
+
+function closeRazorpay() {
+    const ov = document.getElementById('rzp-overlay');
+    ov.classList.remove('visible');
+    ov.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    // reset overlays so it's clean if reopened
+    document.getElementById('rzp-processing').hidden = true;
+    document.getElementById('rzp-success').hidden = true;
+}
+
+function rzpTab(name) {
+    rzpMethod = name;
+    document.querySelectorAll('.rzp-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    document.querySelectorAll('.rzp-panel').forEach(p => p.hidden = (p.dataset.panel !== name));
+}
+
+function payNow() {
+    const processing = document.getElementById('rzp-processing');
+    const success = document.getElementById('rzp-success');
+    processing.hidden = false;
+    // simulate gateway processing, then success animation, then create order
+    setTimeout(() => {
+        processing.hidden = true;
+        success.hidden = false;
+        setTimeout(() => submitOrder(rzpMethod), 1400);
+    }, 2200);
+}
+
+function showLoadingModal() {
+    document.getElementById('loading-modal').classList.add('visible');
+}
+
+function hideLoadingModal() {
+    document.getElementById('loading-modal').classList.remove('visible');
+}
+
+function showConfirmationModal() {
+    document.getElementById('confirmation-modal').classList.add('visible');
+}
+
+function hideConfirmationModal() {
+    document.getElementById('confirmation-modal').classList.remove('visible');
+}
+
+function downloadReceipt() {
+    // Redirect to PDF download route
+    window.location.href = '{{ url_for("main.download_receipt") }}';
+}
+
+function goToOrders() {
+    window.location.href = '{{ url_for("main.vendor_orders") }}';
+}
+
+function continueShopping() {
+    window.location.href = '{{ url_for("main.vendor_dashboard") }}';
+}
+
+// Initialize feather icons and progress
+document.addEventListener('DOMContentLoaded', function() {
+    if (typeof feather !== 'undefined') {
+        feather.replace();
+    }
+    // Step elements only exist when the cart has items
+    if (document.getElementById('step-review')) {
+        updateProgress();
+        showStep();
+    }
+});
+
+// Handle modal clicks (modals render regardless of cart state)
+const _confModal = document.getElementById('confirmation-modal');
+if (_confModal) {
+    _confModal.addEventListener('click', function(e) {
+        if (e.target === this) { hideConfirmationModal(); goToOrders(); }
+    });
+}
+const _loadModal = document.getElementById('loading-modal');
+if (_loadModal) {
+    _loadModal.addEventListener('click', function(e) {
+        if (e.target === this) { return false; }
+    });
+}
+</script>
+{% endblock %}

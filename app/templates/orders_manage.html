@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Orders -  SetuMitra{% endblock %}
+
+{% block content %}
+{% set wh_title = 'Manage Orders' %}
+{% set wh_subtitle = 'Process and track your orders' %}
+{% set wh_icon = 'inbox' %}
+{% include 'partials/wholesaler_header.html' %}
+
+<!-- Orders List -->
+<div class="p-4 md:px-6">
+    {% if orders %}
+        <!-- Filter toolbar -->
+        <div class="mb-5 flex items-center justify-between gap-3">
+            <h2 class="hidden md:block font-display text-lg font-bold text-slate-900">All orders</h2>
+            <select id="order-status-filter" class="sk-select w-44 sm:w-52" aria-label="Filter orders by status">
+                <option>All Orders</option>
+                <option>Pending</option>
+                <option>Processing</option>
+                <option>Completed</option>
+            </select>
+        </div>
+
+        <div class="sk-table-wrap">
+            <table class="min-w-full divide-y divide-slate-200">
+                    <thead class="bg-slate-50">
+                        <tr>
+                            <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Order ID</th>
+                            <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Vendor</th>
+                            <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Product</th>
+                            <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Quantity</th>
+                            <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Amount</th>
+                            <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Status</th>
+                            <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Date</th>
+                            <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-slate-100">
+                        {% for order in orders %}
+                        <tr class="hover:bg-slate-50 transition-colors">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-slate-900">
+                                #{{ order[0] }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-700">
+                                {{ order[8] if order[8] else 'Unknown Vendor' }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-700">
+                                {{ order[9] if order[9] else 'Unknown Product' }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-700">
+                                {{ order[4] }} units
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-slate-900">
+                                ₹{{ "%.2f"|format(order[5] or 0) }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="sk-badge
+                                    {% if order[6] == 'pending' %}bg-amber-100 text-amber-800
+                                    {% elif order[6] == 'processing' %}bg-brand-100 text-brand-800
+                                    {% elif order[6] == 'completed' %}bg-emerald-100 text-emerald-800
+                                    {% else %}bg-slate-100 text-slate-700{% endif %}">
+                                    {{ order[6].title() if order[6] else 'Unknown' }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
+                                {% if order[7] %}
+                                    {{ order[7][:10] }}
+                                {% else %}
+                                    --
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold">
+                                {% if order[6] == 'pending' %}
+                                <button onclick="updateOrderStatus({{ order[0] }}, 'processing')"
+                                        class="rounded-lg bg-brand-50 px-3 py-1.5 text-brand-700 transition-colors hover:bg-brand-100 mr-2">Accept</button>
+                                <button onclick="updateOrderStatus({{ order[0] }}, 'cancelled')"
+                                        class="rounded-lg bg-rose-50 px-3 py-1.5 text-rose-600 transition-colors hover:bg-rose-100">Reject</button>
+                                {% elif order[6] == 'processing' %}
+                                <button onclick="updateOrderStatus({{ order[0] }}, 'completed')"
+                                        class="rounded-lg bg-emerald-50 px-3 py-1.5 text-emerald-700 transition-colors hover:bg-emerald-100">Complete</button>
+                                {% else %}
+                                <span class="text-slate-400 font-normal">No actions</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+        </div>
+
+        <!-- Order Summary Stats -->
+        <div class="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+            <div class="sk-card p-5 md:p-6">
+                <div class="flex items-center">
+                    <div class="bg-amber-100 p-3 rounded-xl">
+                        <i data-feather="clock" class="w-5 h-5 text-amber-600"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm text-slate-500">Pending Orders</p>
+                        <p class="font-display text-xl font-extrabold text-slate-900">
+                            {{ orders | selectattr('6', 'equalto', 'pending') | list | length }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sk-card p-5 md:p-6">
+                <div class="flex items-center">
+                    <div class="bg-brand-100 p-3 rounded-xl">
+                        <i data-feather="refresh-cw" class="w-5 h-5 text-brand-600"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm text-slate-500">Processing</p>
+                        <p class="font-display text-xl font-extrabold text-slate-900">
+                            {{ orders | selectattr('6', 'equalto', 'processing') | list | length }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sk-card p-5 md:p-6">
+                <div class="flex items-center">
+                    <div class="bg-emerald-100 p-3 rounded-xl">
+                        <i data-feather="check-circle" class="w-5 h-5 text-emerald-600"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm text-slate-500">Completed</p>
+                        <p class="font-display text-xl font-extrabold text-slate-900">
+                            {{ orders | selectattr('6', 'equalto', 'completed') | list | length }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sk-card p-5 md:p-6">
+                <div class="flex items-center">
+                    <div class="bg-violet-100 p-3 rounded-xl">
+                        <i data-feather="trending-up" class="w-5 h-5 text-violet-600"></i>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm text-slate-500">Total Revenue</p>
+                        <p class="font-display text-xl font-extrabold text-slate-900">
+                            ₹{{ "%.0f"|format((orders | selectattr('6', 'equalto', 'completed') | map(attribute='5') | sum) or 0) }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="sk-card mx-auto max-w-md text-center py-16 px-6">
+            <span class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-50">
+                <i data-feather="inbox" class="w-8 h-8 text-brand-600"></i>
+            </span>
+            <h3 class="font-display text-xl font-bold text-slate-900 mt-5 mb-2">No orders yet</h3>
+            <p class="text-slate-600 mb-6">Orders from vendors will appear here.</p>
+            <div class="rounded-2xl border border-brand-100 bg-brand-50 p-6 text-left">
+                <h4 class="font-bold text-brand-800 mb-2">How to get orders:</h4>
+                <ul class="text-brand-700 text-sm space-y-1.5">
+                    <li>• Add products to your inventory</li>
+                    <li>• Wait for vendors to place orders</li>
+                    <li>• Process and fulfil orders here</li>
+                </ul>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+function updateOrderStatus(orderId, newStatus) {
+    fetch('/api/update-order-status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order_id: orderId, status: newStatus })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Show success message
+            const notification = document.createElement('div');
+            notification.className = 'fixed top-4 right-4 bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded z-50';
+            notification.textContent = `Order ${newStatus} successfully!`;
+            document.body.appendChild(notification);
+            
+            // Remove notification after 3 seconds
+            setTimeout(() => {
+                notification.remove();
+                location.reload(); // Refresh to show updated status
+            }, 1500);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error updating order status. Please try again.');
+    });
+}
+
+// Filter orders by status
+const statusFilter = document.getElementById('order-status-filter');
+if (statusFilter) {
+    statusFilter.addEventListener('change', function() {
+        const filterValue = this.value;
+        const rows = document.querySelectorAll('tbody tr');
+
+        rows.forEach(row => {
+            if (filterValue === 'All Orders') {
+                row.style.display = '';
+            } else {
+                const statusCell = row.querySelector('td:nth-child(6) span');
+                const status = statusCell.textContent.toLowerCase();
+                row.style.display = status.includes(filterValue.toLowerCase()) ? '' : 'none';
+            }
+        });
+    });
+}
+
+// Initialize Feather icons
+document.addEventListener('DOMContentLoaded', function() {
+    feather.replace();
+});
+</script>
+{% endblock %}

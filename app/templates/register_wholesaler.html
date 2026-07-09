@@ -1,0 +1,106 @@
+{% extends "auth_base.html" %}
+
+{% block title %}Register as Wholesaler -  SetuMitra{% endblock %}
+
+{% block auth_width %}max-w-2xl{% endblock %}
+
+{% block auth_panel_title %}Put your warehouse in front of every stall.{% endblock %}
+{% block auth_panel_text %}Street vendors restock daily. List your catalogue once and let repeat bulk orders come to you.{% endblock %}
+{% block auth_panel_extra %}
+<ul class="mt-10 space-y-4 text-sm text-slate-300">
+    <li class="flex items-center gap-3">
+        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10"><i data-feather="package" class="h-4 w-4"></i></span>
+        Unlimited product listings with photos
+    </li>
+    <li class="flex items-center gap-3">
+        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10"><i data-feather="inbox" class="h-4 w-4"></i></span>
+        Vendor orders in one clear queue
+    </li>
+    <li class="flex items-center gap-3">
+        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10"><i data-feather="bar-chart-2" class="h-4 w-4"></i></span>
+        Revenue and customer analytics
+    </li>
+</ul>
+{% endblock %}
+
+{% block auth_heading %}Register your business{% endblock %}
+{% block auth_subheading %}Applications are reviewed by the  SetuMitra team — most go live within a day.{% endblock %}
+
+{% block auth_form %}
+<form method="POST" enctype="multipart/form-data" class="space-y-10">
+    <!-- Business basics -->
+    <fieldset>
+        <legend class="flex items-center gap-2.5 font-display text-lg font-bold text-slate-900">
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600"><i data-feather="briefcase" class="h-4 w-4"></i></span>
+            Business details
+        </legend>
+        <div class="mt-5 grid gap-5 sm:grid-cols-2">
+            <div>
+                <label for="name" class="sk-label">Full name <span class="text-rose-500">*</span></label>
+                <input type="text" id="name" name="name" class="sk-input" placeholder="Owner / contact person" autocomplete="name" required>
+            </div>
+            <div>
+                <label for="phone" class="sk-label">Phone number <span class="text-rose-500">*</span></label>
+                <input type="tel" id="phone" name="phone" class="sk-input" placeholder="10-digit mobile number" inputmode="numeric" autocomplete="tel" required>
+            </div>
+            <div>
+                <label for="password" class="sk-label">Password <span class="text-rose-500">*</span></label>
+                <input type="password" id="password" name="password" class="sk-input" placeholder="Choose a password" autocomplete="new-password" required>
+            </div>
+            <div>
+                <label for="shop_name" class="sk-label">Business / shop name <span class="text-rose-500">*</span></label>
+                <input type="text" id="shop_name" name="shop_name" class="sk-input" placeholder="e.g. Fresh Mart Wholesale" required>
+            </div>
+            <div class="sm:col-span-2">
+                <label for="location" class="sk-label">Location <span class="text-rose-500">*</span></label>
+                <input type="text" id="location" name="location" class="sk-input" placeholder="Area / locality, e.g. Ghatkopar" required>
+            </div>
+            <div class="sm:col-span-2">
+                <label for="sourcing_info" class="sk-label">What do you supply? <span class="text-rose-500">*</span></label>
+                <textarea id="sourcing_info" name="sourcing_info" rows="3" class="sk-input resize-y"
+                          placeholder="Describe your products and how you source them — vendors see this on your profile." required></textarea>
+            </div>
+        </div>
+    </fieldset>
+
+    <!-- Verification documents -->
+    <fieldset>
+        <legend class="flex items-center gap-2.5 font-display text-lg font-bold text-slate-900">
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600"><i data-feather="shield" class="h-4 w-4"></i></span>
+            Verification documents
+        </legend>
+        <p class="mt-2 text-sm text-slate-500">These help our team verify your business and unlock your public trust score.</p>
+        <div class="mt-5 grid gap-5 sm:grid-cols-2">
+            <div>
+                <label for="id_proof" class="sk-label">ID proof</label>
+                <input type="file" id="id_proof" name="id_proof" accept="image/*,.pdf"
+                       class="block w-full cursor-pointer rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-600 transition-colors file:mr-4 file:rounded-lg file:border-0 file:bg-brand-600 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:border-brand-400">
+                <p class="sk-field-help">Aadhaar, PAN, or any government ID.</p>
+            </div>
+            <div>
+                <label for="license_doc" class="sk-label">Business license</label>
+                <input type="file" id="license_doc" name="license_doc" accept="image/*,.pdf"
+                       class="block w-full cursor-pointer rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-600 transition-colors file:mr-4 file:rounded-lg file:border-0 file:bg-brand-600 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:border-brand-400">
+                <p class="sk-field-help">Shop & establishment or trade license.</p>
+            </div>
+        </div>
+    </fieldset>
+
+    <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-800">
+        <p class="flex items-start gap-2.5">
+            <i data-feather="clock" class="mt-0.5 h-4 w-4 flex-none"></i>
+            <span>After you apply, the  SetuMitra admin team reviews your details. You'll be able to log in and start selling as soon as you're approved.</span>
+        </p>
+    </div>
+
+    <button type="submit" class="sk-btn-primary sk-btn-lg w-full">
+        Submit application
+        <i data-feather="arrow-right" class="h-5 w-5"></i>
+    </button>
+</form>
+{% endblock %}
+
+{% block auth_footer %}
+Already approved?
+<a href="{{ url_for('main.wholesaler_login') }}" class="font-semibold text-brand-600 hover:text-brand-700 hover:underline">Log in to your dashboard</a>
+{% endblock %}

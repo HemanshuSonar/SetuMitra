@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#020617">
+    <meta name="description" content=" SetuMitra connects India's street food vendors directly with verified local wholesalers — compare live prices, order in one cart, and get stock delivered before dawn.">
+    <meta property="og:title" content=" SetuMitra — Where the street stocks up">
+    <meta property="og:description" content="Compare verified wholesalers, fill one cart, and restock your stall for less.">
+    <meta property="og:type" content="website">
+    <title> SetuMitra — Where the Street Stocks Up</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+
+    <style>
+        html { scrollbar-width: none; scroll-behavior: smooth; }
+        ::-webkit-scrollbar { display: none; }
+        @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+        body { font-family: 'Geist', 'Inter', sans-serif; }
+        h1, h2, h3, h4 { font-family: 'Geist', 'Inter', sans-serif; }
+
+        /* ---- Lightweight CSS aurora background (replaces the per-frame canvas) ---- */
+        .aurora {
+            position: fixed; inset: 0; z-index: -10; pointer-events: none;
+            background:
+                radial-gradient(55rem 38rem at 78% -8%, rgba(249,115,22,0.20), transparent 60%),
+                radial-gradient(48rem 34rem at 8% 18%, rgba(66,157,254,0.16), transparent 55%),
+                radial-gradient(42rem 30rem at 55% 112%, rgba(255,145,227,0.10), transparent 60%);
+        }
+        .aurora::after { /* one cheap GPU-composited drift, no JS, no repaint */
+            content: ''; position: absolute; inset: -20%;
+            background: radial-gradient(40rem 28rem at 50% 50%, rgba(249,115,22,0.06), transparent 70%);
+            animation: auroraDrift 26s ease-in-out infinite alternate;
+            will-change: transform;
+        }
+        @keyframes auroraDrift {
+            0%   { transform: translate3d(-6%, -3%, 0) scale(1); }
+            100% { transform: translate3d(8%, 5%, 0) scale(1.12); }
+        }
+        /* subtle static film grain for a premium, non-flat feel */
+        .grain {
+            position: fixed; inset: 0; z-index: -9; pointer-events: none; opacity: 0.035;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
+        .marquee-container { overflow: hidden; white-space: nowrap; width: 100%; }
+        .marquee-content { display: inline-flex; animation: marquee 28s linear infinite; will-change: transform; }
+        @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+        /* Cinematic photo treatment so the one real photo reads as intentional art */
+        .photo { position: relative; overflow: hidden; }
+        .photo img { width: 100%; height: 100%; object-fit: cover; }
+        .photo-grade::after {
+            content: ''; position: absolute; inset: 0;
+            background: linear-gradient(180deg, rgba(2,6,23,0.15) 0%, rgba(2,6,23,0.55) 70%, rgba(2,6,23,0.92) 100%);
+        }
+        .photo-warm img { filter: saturate(1.05) contrast(1.05) brightness(0.92); }
+
+        .clip-text-image {
+            background: url('{{ url_for('static', filename='uploads/groceries.jpg') }}') center/cover;
+            -webkit-background-clip: text; background-clip: text;
+            -webkit-text-fill-color: transparent; color: transparent;
+            filter: brightness(1.15);
+        }
+        .text-stroke { color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,0.35); }
+
+        /* Glass surfaces. No backdrop-filter on large cards (expensive over
+           scrolling content); a solid translucent fill reads the same on the
+           dark canvas. Blur is reserved for the small nav pill only. */
+        .glass { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.10); }
+        .glass-blur { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+
+        /* Scroll reveal — content is visible by default; hidden states apply
+           only after JS adds .js-anim, so nothing is ever stuck invisible. */
+        .js-anim .gs-fade-up { opacity: 0; transform: translateY(40px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); will-change: opacity, transform; }
+        .js-anim .gs-fade-up.in { opacity: 1; transform: none; }
+        .js-anim .reveal-line .word-inner { display: inline-block; transform: translateY(110%); transition: transform .9s cubic-bezier(.2,.7,.2,1); }
+        .js-anim .reveal-line.in .word-inner { transform: translateY(0); }
+        .js-anim .reveal-line.in .word-inner { transition-delay: calc(var(--i, 0) * 30ms); }
+
+        @media (prefers-reduced-motion: reduce) {
+            .marquee-content, .aurora::after { animation: none !important; }
+        }
+    </style>
+</head>
+<body class="antialiased bg-[#020617] text-white overflow-x-hidden selection:bg-[#F97316] selection:text-[#020617]">
+{% from "partials/solar_icons.html" import icon %}
+
+    <div class="aurora"></div>
+    <div class="grain"></div>
+
+    <!-- ===================== Hero ===================== -->
+    <section class="min-h-[128vh] flex flex-col overflow-hidden w-full pt-8 relative items-center" id="hero">
+        <div class="absolute inset-0 flex flex-col justify-center items-center pointer-events-none select-none z-0">
+            <span class="block text-[25vw] leading-[0.8] font-semibold tracking-tight text-white/[0.04] uppercase gs-bg-text">STREET</span>
+            <span class="block text-[25vw] leading-[0.8] font-semibold tracking-tight text-white/[0.04] uppercase gs-bg-text">SUPPLY</span>
+        </div>
+
+        <nav class="w-full max-w-[1700px] px-5 mx-auto flex justify-between items-center z-40 relative gs-nav">
+            <a href="#hero" class="text-xl font-semibold tracking-tight uppercase"> SetuMitra.</a>
+
+            <div class="hidden md:flex items-center gap-8 glass glass-blur rounded-full px-6 py-2">
+                <a href="#vendors" class="flex items-center gap-2 text-sm font-light text-[#F97316]">
+                    <span class="w-2 h-2 rounded-full bg-[#F97316]"></span> Vendors
+                </a>
+                <a href="#wholesalers" class="text-sm font-light text-white/70 hover:text-white transition-colors">Wholesalers</a>
+                <a href="#network" class="text-sm font-light text-white/70 hover:text-white transition-colors">Network</a>
+                <a href="{{ url_for('main.vendor_login') }}" class="text-sm font-light text-white/70 hover:text-white transition-colors">Log in</a>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <a href="#join" class="bg-white text-[#020617] px-5 py-2 rounded-full text-sm font-medium hidden md:flex items-center gap-2 hover:bg-[#F97316] transition-colors">
+                    Get started {{ icon('arrow-right-up-linear', 'w-4 h-4') }}
+                </a>
+                <button id="menu-btn" class="md:hidden w-11 h-11 rounded-full glass glass-blur flex items-center justify-center" aria-label="Open menu" aria-expanded="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" class="w-5 h-5"><path d="M4 8h16M4 16h16"/></svg>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Mobile menu -->
+        <div id="mobile-menu" class="hidden fixed inset-0 z-50 bg-[#020617]/95 backdrop-blur-xl md:hidden">
+            <div class="h-full flex flex-col px-6 pt-8 pb-10">
+                <div class="flex justify-between items-center">
+                    <span class="text-xl font-semibold tracking-tight uppercase"> SetuMitra.</span>
+                    <button id="menu-close" class="w-11 h-11 rounded-full border border-[#262626] flex items-center justify-center" aria-label="Close menu">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" class="w-5 h-5"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
+                </div>
+                <nav class="flex flex-col gap-2 mt-14 text-4xl font-light uppercase tracking-tight">
+                    <a href="#vendors" class="py-3 border-b border-white/10 flex justify-between items-center">Vendors <span class="text-white/30">{{ icon('arrow-right-up-linear', 'w-6 h-6') }}</span></a>
+                    <a href="#wholesalers" class="py-3 border-b border-white/10 flex justify-between items-center">Wholesalers <span class="text-white/30">{{ icon('arrow-right-up-linear', 'w-6 h-6') }}</span></a>
+                    <a href="#network" class="py-3 border-b border-white/10 flex justify-between items-center">Network <span class="text-white/30">{{ icon('arrow-right-up-linear', 'w-6 h-6') }}</span></a>
+                </nav>
+                <div class="mt-auto flex flex-col gap-3">
+                    <a href="{{ url_for('main.vendor_login') }}" class="border border-[#262626] text-white px-5 py-3.5 rounded-full text-sm font-light text-center">Vendor login</a>
+                    <a href="{{ url_for('main.wholesaler_login') }}" class="border border-[#262626] text-white px-5 py-3.5 rounded-full text-sm font-light text-center">Wholesaler login</a>
+                    <a href="#join" class="bg-white text-[#020617] px-5 py-3.5 rounded-full text-sm font-medium text-center">Get started</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="w-full max-w-[1700px] px-5 mx-auto mt-20 relative z-10 flex flex-col items-center">
+            <div class="w-full justify-between absolute top-[8%] text-xs font-light text-white/50 uppercase tracking-widest hidden lg:flex gs-hero-text">
+                <div class="max-w-[230px]"> SetuMitra connects street food vendors directly to the mandi—bringing live wholesale prices, a unified cart, and pre-dawn deliveries.</div>
+                <div class="text-right flex flex-col gap-1"><span>Compare //</span><span>Order //</span><span>Restock //</span></div>
+            </div>
+
+            <div class="text-center relative gs-title mt-12 md:mt-0">
+                <div class="absolute -left-10 md:-left-40 top-1/2 -translate-y-1/2 gs-hero-btn hidden sm:block">
+                    <a href="{{ url_for('main.register_vendor') }}" class="glass text-white px-4 py-2 rounded-full text-sm font-normal flex items-center gap-2 hover:bg-white/10 transition-all">
+                        Start ordering
+                        <span class="w-6 h-6 rounded-full text-[#020617] flex items-center justify-center bg-[#F97316]">{{ icon('arrow-right-linear', 'w-3.5 h-3.5') }}</span>
+                    </a>
+                </div>
+                <h1 class="text-[12vw] md:text-[9vw] leading-[0.85] font-semibold tracking-tight uppercase text-white drop-shadow-2xl z-20 relative">
+                    <span class="block overflow-hidden"><span class="block gs-title-line">WHOLESALE</span></span>
+                    <span class="block overflow-hidden"><span class="block gs-title-line">BUILT FOR THE</span></span>
+                    <span class="block overflow-hidden clip-text-image"><span class="block gs-title-line">STREET</span></span>
+                </h1>
+            </div>
+        </div>
+
+        <!-- Hero photographic panel (real photo, graded) + floating product UI -->
+        <div class="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-[20%] w-[90%] md:w-[72%] h-[50vh] md:h-[60vh] rounded-3xl z-30 gs-hero-img shadow-2xl border border-white/10 photo photo-grade photo-warm">
+            <img src="{{ url_for('static', filename='uploads/groceries.jpg') }}" alt="Fresh produce in a market bag" id="hero-img-inner" class="scale-110" loading="eager">
+            <!-- floating order card -->
+            <div class="absolute bottom-6 left-6 md:bottom-10 md:left-10 z-20 glass rounded-2xl p-4 md:p-5 w-[15rem]">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-[10px] font-medium uppercase tracking-widest text-white/60">Order #1042</span>
+                    <span class="text-[10px] font-semibold uppercase tracking-wide text-[#F97316] flex items-center gap-1">{{ icon('delivery-linear', 'w-3.5 h-3.5') }} On the way</span>
+                </div>
+                <div class="h-1.5 rounded-full bg-white/10 overflow-hidden mb-2.5"><div class="h-full w-3/4 rounded-full bg-[#F97316]"></div></div>
+                <p class="text-sm font-medium tracking-tight">12 items · ₹1,862 <span class="text-white/50">· arriving 5:40 AM</span></p>
+            </div>
+            <!-- floating savings chip -->
+            <div class="absolute top-6 right-6 md:top-10 md:right-10 z-20 glass rounded-2xl p-4 md:p-5 text-right">
+                <p class="text-[10px] font-medium uppercase tracking-widest text-white/60 mb-1">Saved this month</p>
+                <p class="text-2xl font-semibold tracking-tight text-[#F97316]">₹2,340</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== Vendors + price-comparison mockup ===================== -->
+    <section class="md:px-12 text-white z-20 pt-[30vh] pr-6 pb-24 pl-6 relative bg-[#080808]" id="vendors">
+        <div class="absolute bottom-10 right-6 text-[16vw] font-semibold tracking-tight text-white/[0.03] uppercase leading-none pointer-events-none gs-bg-text">MUMBAI.</div>
+
+        <div class="max-w-[1700px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center relative z-10">
+            <div class="flex flex-col justify-center">
+                <div class="px-3 py-1 rounded-full border border-[#262626] text-xs font-light uppercase tracking-wider mb-6 inline-block w-max">For street vendors</div>
+                <h2 class="text-[12vw] md:text-[5.5vw] leading-[0.9] font-semibold tracking-tight text-white uppercase gs-fade-up">
+                    One Search.<br> Every Market
+                </h2>
+                <p class="reveal-line text-white/50 text-base font-light max-w-md mt-8 leading-relaxed" id="vendor-reveal">
+                    Keep your stall open while you compare live wholesale prices and trusted sellers nearby—all in one place, with one seamless cart.
+                </p>
+                <div class="mt-10 flex gap-4 gs-fade-up">
+                    <a href="{{ url_for('main.register_vendor') }}" class="bg-[#F97316] text-[#020617] px-6 py-3 rounded-full text-sm font-medium flex items-center gap-2 hover:bg-white transition-all">
+                        Start buying wholesale {{ icon('arrow-right-linear', 'w-4 h-4') }}
+                    </a>
+                    <a href="{{ url_for('main.vendor_login') }}" class="glass px-6 py-3 rounded-full text-sm font-normal flex items-center gap-2 hover:bg-white/10 transition-all">Vendor login</a>
+                </div>
+            </div>
+
+            <!-- Price comparison mockup -->
+            <div class="gs-fade-up">
+                <div class="glass rounded-3xl p-5 md:p-7 shadow-2xl">
+                    <div class="flex items-center justify-between mb-5">
+                        <div class="flex items-center gap-3">
+                            <span class="w-10 h-10 rounded-xl bg-[#F97316]/15 text-[#F97316] flex items-center justify-center">{{ icon('tag-price-linear', 'w-5 h-5') }}</span>
+                            <div>
+                                <p class="text-sm font-medium">Toor Dal · 1kg</p>
+                                <p class="text-xs text-white/40">4 wholesalers near Ghatkopar</p>
+                            </div>
+                        </div>
+                        <span class="text-white/40">{{ icon('magnifer-linear', 'w-5 h-5') }}</span>
+                    </div>
+                    <div class="space-y-2.5">
+                        {% set rows = [('Fresh Mart Wholesale','4.8','₹112','best'),('Sai Traders','4.6','₹118',''),('Mumbai Agro Co.','4.4','₹121','')] %}
+                        {% for name, rating, price, tag in rows %}
+                        <div class="flex items-center justify-between rounded-2xl border {% if tag=='best' %}border-[#F97316]/40 bg-[#F97316]/10{% else %}border-white/10 bg-white/[0.02]{% endif %} px-4 py-3">
+                            <div class="flex items-center gap-3">
+                                <span class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-xs font-semibold">{{ name[:2]|upper }}</span>
+                                <div>
+                                    <p class="text-sm font-medium leading-tight">{{ name }}</p>
+                                    <p class="text-xs text-white/40 flex items-center gap-1">{{ icon('star-bold', 'w-3 h-3 text-[#F97316]') }} {{ rating }} trust</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-base font-semibold {% if tag=='best' %}text-[#F97316]{% endif %}">{{ price }}<span class="text-xs font-light text-white/40">/kg</span></p>
+                                {% if tag=='best' %}<p class="text-[10px] font-semibold uppercase tracking-wide text-[#F97316]">Best price</p>{% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <button class="mt-5 w-full rounded-2xl bg-white text-[#020617] py-3 text-sm font-medium flex items-center justify-center gap-2">
+                        {{ icon('cart-large-2-linear', 'w-4 h-4') }} Add cheapest to cart
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== One cart mockup ===================== -->
+    <section class="bg-[#020617] py-24 px-6 md:px-12 relative" id="one-cart">
+        <div class="max-w-[1700px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+            <!-- Cart mockup -->
+            <div class="gs-fade-up order-2 lg:order-1">
+                <div class="glass rounded-3xl p-5 md:p-7 shadow-2xl">
+                    <div class="flex items-center justify-between mb-5">
+                        <p class="text-sm font-medium flex items-center gap-2">{{ icon('cart-large-2-linear', 'w-5 h-5 text-[#F97316]') }} Your cart</p>
+                        <span class="text-xs text-white/40">from 2 wholesalers</span>
+                    </div>
+                    <div class="space-y-3">
+                        {% set items = [('Organic Tomatoes','₹45/kg','8'),('Turmeric Powder','₹42/100g','6'),('Fresh Milk','₹58/L','10')] %}
+                        {% for nm, pr, qty in items %}
+                        <div class="flex items-center justify-between border-b border-white/5 pb-3">
+                            <div class="flex items-center gap-3">
+                                <span class="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-white/40">{{ icon('bag-smile-linear', 'w-5 h-5') }}</span>
+                                <div><p class="text-sm font-medium leading-tight">{{ nm }}</p><p class="text-xs text-white/40">{{ pr }}</p></div>
+                            </div>
+                            <div class="flex items-center gap-2.5 text-white/70">
+                                {{ icon('minus-circle-linear', 'w-5 h-5') }}<span class="text-sm font-medium w-5 text-center">{{ qty }}</span>{{ icon('add-circle-linear', 'w-5 h-5') }}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="flex items-center justify-between mt-5">
+                        <span class="text-sm text-white/50">Subtotal</span>
+                        <span class="text-xl font-semibold">₹1,862</span>
+                    </div>
+                    <button class="mt-4 w-full rounded-2xl bg-[#F97316] text-[#020617] py-3 text-sm font-medium flex items-center justify-center gap-2">Checkout {{ icon('arrow-right-linear', 'w-4 h-4') }}</button>
+                </div>
+            </div>
+
+            <div class="flex flex-col items-start gs-fade-up order-1 lg:order-2">
+                <div class="px-3 py-1 rounded-full border border-[#262626] text-xs font-light uppercase tracking-wider mb-6">One basket, many suppliers</div>
+                <h2 class="text-[12vw] md:text-[5.5vw] leading-[0.9] font-semibold tracking-tight uppercase mb-8">One Cart.<br> No RunAround.</h2>
+                <div class="space-y-5 w-full max-w-md">
+                    {% set feats = [('cart-large-2-linear','Mix suppliers freely','Vegetables, masala and packaging from different wholesalers — one checkout.'),('delivery-linear','Tracked to your stall','Follow every order from accepted to arrived, before opening time.'),('sort-by-time-linear','Reorder in one tap','Repeat yesterday’s order in seconds from your history.')] %}
+                    {% for ic, t, d in feats %}
+                    <div class="flex gap-4">
+                        <span class="w-11 h-11 flex-none rounded-xl bg-[#F97316]/15 text-[#F97316] flex items-center justify-center">{{ icon(ic, 'w-5 h-5') }}</span>
+                        <div><h3 class="font-medium">{{ t }}</h3><p class="text-sm font-light text-white/50 mt-1 leading-relaxed">{{ d }}</p></div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== Photographic marketplace band ===================== -->
+    <section class="relative overflow-hidden" id="marketplace">
+        <div class="photo photo-warm h-[70vh] md:h-[88vh] w-full gs-fade-up">
+            <img src="{{ url_for('static', filename='uploads/groceries.jpg') }}" alt="Fresh wholesale produce" class="scale-105" style="object-position: 50% 35%;" loading="lazy">
+            <div class="absolute inset-0" style="background:linear-gradient(180deg, rgba(2,6,23,0.55), rgba(2,6,23,0.25) 40%, rgba(2,6,23,0.95));"></div>
+        </div>
+        <div class="absolute inset-0 flex flex-col justify-center max-w-[1700px] mx-auto px-6 md:px-12">
+            <h2 class="text-[11vw] md:text-[7vw] leading-[0.85] font-semibold tracking-tight uppercase max-w-5xl">FRESH FROM<BR>THE MANDI</h2>
+            <p class="text-sm md:text-base font-light text-white/60 max-w-md mt-6 uppercase tracking-widest leading-relaxed">Every supplier is carefully verified by the SetuMitra team before joining the marketplace. Continuous vendor ratings ensure every transaction is backed by transparency, quality, and trust.</p>
+            <div class="mt-10 flex flex-wrap gap-x-12 gap-y-6">
+                {% set stats = [('11+','Categories'),('100%','Verified suppliers'),('4.7','Avg. trust score'),('24×7','Ordering')] %}
+                {% for n, l in stats %}
+                <div><p class="text-4xl md:text-5xl font-semibold tracking-tight">{{ n }}</p><p class="text-xs font-light uppercase tracking-widest text-white/50 mt-1">{{ l }}</p></div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== Wholesalers + dashboard mockup ===================== -->
+    <section class="bg-[#080808] py-24 px-6 md:px-12 relative overflow-hidden" id="wholesalers">
+        <div class="max-w-[1700px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+            <div class="gs-fade-up">
+                <div class="px-3 py-1 rounded-full border border-[#262626] text-xs font-light uppercase tracking-wider mb-6 inline-block">For wholesalers</div>
+                <h2 class="text-[12vw] md:text-[5.5vw] leading-[0.9] font-semibold tracking-tight uppercase mb-8">TRUSTED BY<br>REPEAT BUYERS.</h2>
+                <p class="text-base font-light text-white/50 max-w-md leading-relaxed mb-10">Hundreds of vendors restock every day. List your catalog once and manage orders, revenue, and your trust score from a single, intuitive dashboard—no notebooks, no endless phone calls.</p>
+                <div class="flex gap-4">
+                    <a href="{{ url_for('main.register_wholesaler') }}" class="bg-[#F97316] text-[#020617] px-6 py-3 rounded-full text-sm font-medium flex items-center gap-2 hover:bg-white transition-all">Register your business {{ icon('arrow-right-linear', 'w-4 h-4') }}</a>
+                    <a href="{{ url_for('main.wholesaler_login') }}" class="glass px-6 py-3 rounded-full text-sm font-normal flex items-center gap-2 hover:bg-white/10 transition-all">Log in</a>
+                </div>
+            </div>
+
+            <!-- Dashboard mockup -->
+            <div class="gs-fade-up">
+                <div class="glass rounded-3xl p-5 md:p-7 shadow-2xl">
+                    <div class="flex items-center justify-between mb-6">
+                        <div><p class="text-[10px] font-medium uppercase tracking-widest text-white/40">This month</p><p class="text-3xl font-semibold tracking-tight mt-1">₹54,560</p></div>
+                        <span class="text-xs font-semibold text-[#F97316] flex items-center gap-1 bg-[#F97316]/10 px-3 py-1.5 rounded-full">{{ icon('graph-up-linear', 'w-4 h-4') }} +18%</span>
+                    </div>
+                    <div class="flex items-end gap-2 h-32 mb-6">
+                        {% for h in [38,52,44,66,58,74,62,88,72,96,84,100] %}
+                        <div class="flex-1 rounded-t-md {% if loop.index > 9 %}bg-[#F97316]{% else %}bg-white/10{% endif %}" style="height: {{ h }}%;"></div>
+                        {% endfor %}
+                    </div>
+                    <div class="grid grid-cols-3 gap-3 border-t border-white/10 pt-5">
+                        {% set kpis = [('clock-circle-linear','7','Pending'),('box-linear','27','Products'),('medal-star-linear','4.7','Trust')] %}
+                        {% for ic, v, l in kpis %}
+                        <div class="text-center"><span class="text-white/40 flex justify-center mb-1.5">{{ icon(ic, 'w-4 h-4') }}</span><p class="text-lg font-semibold">{{ v }}</p><p class="text-[10px] font-light uppercase tracking-widest text-white/40">{{ l }}</p></div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="border-y border-[#262626] py-4 mt-20 marquee-container relative z-10">
+            <div class="marquee-content text-2xl md:text-3xl font-normal tracking-tight uppercase text-white/15 gap-8">
+                <span class="px-4">COMPARE • ORDER • TRACK • REORDER •</span><span class="px-4">COMPARE • ORDER • TRACK • REORDER •</span><span class="px-4">COMPARE • ORDER • TRACK • REORDER •</span><span class="px-4">COMPARE • ORDER • TRACK • REORDER •</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== Network (icon grid) ===================== -->
+    <section class="text-white py-24 px-6 md:px-12 bg-[#020617]" id="network">
+        <div class="max-w-[1700px] mx-auto gs-fade-up">
+            <div class="flex flex-col md:flex-row justify-between items-start gap-12 mb-16">
+                <div>
+                    <div class="px-3 py-1 rounded-full border border-[#262626] text-xs font-medium uppercase tracking-wider mb-6 inline-block">The network</div>
+                    <h2 class="text-[8vw] md:text-7xl leading-[0.9] font-semibold tracking-tight text-white uppercase">A TRANSPARENT <BR> SUPPLY CHAIN</h2>
+                </div>
+                <div class="max-w-md mt-4 md:mt-24 flex flex-col items-start md:items-end text-left md:text-right">
+                    <p class="text-sm font-light opacity-80 mb-8">Six things every order gets you — whether you run a chai cart in Dadar or a warehouse in Ghatkopar. No middlemen, no guesswork, no 4 AM mandi runs.</p>
+                    <a href="#join" class="bg-white text-[#020617] px-5 py-2.5 rounded-full text-xs font-medium uppercase flex items-center gap-3 hover:bg-[#F97316] transition-all">Get started <span class="w-5 h-5 rounded-full bg-[#020617] text-white flex items-center justify-center">{{ icon('arrow-right-up-linear', 'w-3 h-3') }}</span></a>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-6 border-t border-[#262626]">
+                {% set cells = [('shield-check-linear','01','VERIFIED','SUPPLY'),('tag-price-linear','02','LIVE','PRICING'),('cart-large-2-linear','03','ONE','CART'),('sun-2-linear','04','DAWN','DELIVERY'),('medal-star-linear','05','TRUST','SCORES'),('cpu-bolt-linear','06','AI','INSIGHTS')] %}
+                {% for ic, num, l1, l2 in cells %}
+                <div class="{% if not loop.last %}border-r border-[#262626]{% endif %} {% if loop.index > 2 %}hidden md:flex{% else %}flex{% endif %} p-6 flex-col gap-8 group hover:bg-[#0e0e0e] transition-colors cursor-default">
+                    <div class="flex justify-between items-start">
+                        <span class="text-[#979797] group-hover:text-[#F97316] transition-colors">{{ icon(ic, 'w-6 h-6') }}</span>
+                        <span class="text-3xl font-extralight opacity-20 group-hover:opacity-100 transition-opacity">{{ num }}</span>
+                    </div>
+                    <div><span class="text-xs font-light opacity-50 block mb-1">//</span><h4 class="font-medium uppercase text-sm">{{ l1 }}<br>{{ l2 }}</h4></div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== Who is it for ===================== -->
+    <section class="md:px-12 text-white pt-12 pb-24 px-6 relative bg-[#080808] border-t border-[#262626]" id="join">
+        <div class="gs-fade-up max-w-[1700px] mx-auto">
+            <div class="flex flex-col md:flex-row justify-between items-start gap-12 mb-16">
+                <div>
+                    <div class="px-3 py-1 rounded-full border border-[#262626] text-xs font-medium uppercase tracking-wider mb-6 inline-block">Pick your side</div>
+                    <h2 class="text-5xl md:text-7xl leading-[0.9] font-semibold tracking-tight text-white uppercase">WHO IS<br> SetuMitra<br>FOR?</h2>
+                </div>
+                <div class="max-w-sm mt-4 md:mt-24">
+                    <p class="text-sm font-light opacity-80 leading-relaxed border-l-2 border-[#262626] pl-4">सेतुमित्र— "the helper." Two sides of one market, one clean platform. Vendors order in minutes; wholesalers go live after a quick verification.</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Vendor card with real photo -->
+                <a href="{{ url_for('main.register_vendor') }}" class="group relative overflow-hidden rounded-3xl border border-[#262626] min-h-[420px] flex items-end p-8 md:p-10 photo photo-warm">
+                    <img src="{{ url_for('static', filename='uploads/groceries.jpg') }}" alt="" class="absolute inset-0 transition-transform duration-700 group-hover:scale-105" style="object-position: 20% 40%;" loading="lazy">
+                    <div class="absolute inset-0" style="background:linear-gradient(150deg, rgba(249,115,22,0.25), rgba(2,6,23,0.55) 45%, rgba(2,6,23,0.95));"></div>
+                    <div class="relative z-10">
+                        <span class="text-4xl font-extralight opacity-40">01</span>
+                        <h3 class="text-3xl font-semibold uppercase tracking-tight leading-none mt-4 mb-3">I RUN A<br>STREET STALL</h3>
+                        <p class="text-sm font-light text-white/70 max-w-xs mb-5">Wholesale prices without closing your stall to go get them.</p>
+                        <span class="text-xs font-medium uppercase tracking-wider flex items-center gap-2 text-[#F97316]">Buy wholesale {{ icon('arrow-right-up-linear', 'w-4 h-4') }}</span>
+                    </div>
+                </a>
+
+                <!-- Wholesaler card with mini dashboard -->
+                <a href="{{ url_for('main.register_wholesaler') }}" class="group relative overflow-hidden rounded-3xl border border-[#262626] min-h-[420px] flex flex-col justify-between p-8 md:p-10 bg-gradient-to-br from-[#0e0e0e] to-[#020617] hover:border-[#F97316]/40 transition-colors">
+                    <div class="flex items-start justify-between">
+                        <span class="text-4xl font-extralight opacity-20">02</span>
+                        <div class="glass rounded-2xl p-4 w-40">
+                            <p class="text-[9px] uppercase tracking-widest text-white/40 mb-1">Revenue</p>
+                            <p class="text-xl font-semibold">₹54,560</p>
+                            <div class="flex items-end gap-1 h-10 mt-2">{% for h in [40,60,50,80,70,100] %}<div class="flex-1 rounded-t-sm {% if loop.last %}bg-[#F97316]{% else %}bg-white/15{% endif %}" style="height:{{h}}%"></div>{% endfor %}</div>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="text-3xl font-semibold uppercase tracking-tight leading-none mb-3 group-hover:text-[#F97316] transition-colors">I SUPPLY<br>IN BULK</h3>
+                        <p class="text-sm font-light text-white/50 max-w-xs mb-5">A steady queue of repeat vendor orders, minus the phone tag.</p>
+                        <span class="text-xs font-medium uppercase tracking-wider flex items-center gap-2 group-hover:text-[#F97316] transition-colors">Start selling {{ icon('arrow-right-up-linear', 'w-4 h-4') }}</span>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== Footer ===================== -->
+    <footer class="overflow-hidden bg-[#020617] pt-24 pb-8 relative" id="footer">
+        <div class="md:px-12 z-10 flex flex-col max-w-[1700px] mx-auto px-6 relative items-center">
+            <h2 class="text-[13vw] md:text-[10vw] leading-[0.8] font-semibold tracking-tight text-white uppercase text-center mb-12 gs-fade-up">STOCK YOUR<br><span class="text-stroke">BUSINESS</span></h2>
+
+            <div class="flex flex-col xl:flex-row w-full border-white/10 border-t pt-12 items-start justify-between gs-fade-up">
+                <div class="mb-12 xl:mb-0">
+                    <div class="text-2xl font-semibold tracking-tight uppercase text-white mb-6"> SetuMitra.</div>
+                    <p class="text-xs font-light text-white/50 max-w-xs uppercase tracking-widest leading-relaxed">A wholesale marketplace connecting India's street vendors with verified local suppliers.</p>
+                </div>
+                <div class="flex flex-wrap gap-12 md:gap-24">
+                    <div>
+                        <h4 class="text-xs font-medium uppercase tracking-widest mb-6 text-white">Vendors</h4>
+                        <ul class="space-y-3">
+                            <li><a href="{{ url_for('main.register_vendor') }}" class="text-sm font-light text-white/50 hover:text-white transition-colors">Create account</a></li>
+                            <li><a href="{{ url_for('main.vendor_login') }}" class="text-sm font-light text-white/50 hover:text-white transition-colors">Log in</a></li>
+                            <li><a href="#vendors" class="text-sm font-light text-white/50 hover:text-white transition-colors">How it works</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-medium uppercase tracking-widest mb-6 text-white">Wholesalers</h4>
+                        <ul class="space-y-3">
+                            <li><a href="{{ url_for('main.register_wholesaler') }}" class="text-sm font-light text-white/50 hover:text-white transition-colors">Register business</a></li>
+                            <li><a href="{{ url_for('main.wholesaler_login') }}" class="text-sm font-light text-white/50 hover:text-white transition-colors">Log in</a></li>
+                            <li><a href="#wholesalers" class="text-sm font-light text-white/50 hover:text-white transition-colors">Why sell here</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-medium uppercase tracking-widest mb-6 text-white">Platform</h4>
+                        <ul class="space-y-3">
+                            <li><a href="{{ url_for('main.admin_login') }}" class="text-sm font-light text-white/50 hover:text-[#F97316] transition-colors">Admin panel</a></li>
+                            <li><a href="https://github.com/HemanshuSonar/SetuMitra" rel="noopener" class="text-sm font-light text-white/50 hover:text-white transition-colors">Open source</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-full border-t border-white/10 mt-16 pt-8 flex flex-col md:flex-row items-center justify-between gs-fade-up">
+                <ul class="flex flex-wrap items-center justify-center md:justify-start gap-6 md:gap-8 text-xs font-light text-white/50 uppercase tracking-widest mb-6 md:mb-0">
+                    <li><span class="hover:text-[#F97316] transition-colors">MIT License</span></li>
+                    <li><a href="#hero" class="hover:text-[#F97316] transition-colors">Back to top</a></li>
+                </ul>
+                <div class="text-xs font-light text-white/40 uppercase tracking-widest text-center md:text-right"><p>© 2026 SetuMitra. Built for India's Street Vendors.</p></div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='vendor/gsap.min.js') }}"></script>
+    <script>
+    (function () {
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        /* Mobile menu (always available) */
+        const menuBtn = document.getElementById('menu-btn');
+        const menuClose = document.getElementById('menu-close');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const setMenu = (open) => {
+            mobileMenu.classList.toggle('hidden', !open);
+            menuBtn.setAttribute('aria-expanded', String(open));
+            document.body.style.overflow = open ? 'hidden' : '';
+        };
+        menuBtn.addEventListener('click', () => setMenu(true));
+        menuClose.addEventListener('click', () => setMenu(false));
+        mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setMenu(false)));
+
+        // Without motion (or if GSAP failed to load) leave all content visible.
+        if (reduceMotion) return;
+
+        // Enable the hidden-until-revealed initial states only now that JS is running,
+        // so content is never stuck invisible if anything fails.
+        document.documentElement.classList.add('js-anim');
+
+        const splitWords = (line) => {
+            const words = line.textContent.split(' ');
+            line.textContent = '';
+            words.forEach((w, idx) => {
+                const o = document.createElement('span');
+                o.style.cssText = 'display:inline-block;overflow:hidden;vertical-align:top;margin-right:0.25em';
+                const i = document.createElement('span');
+                i.className = 'word-inner'; i.textContent = w; i.style.setProperty('--i', idx);
+                o.appendChild(i); line.appendChild(o);
+            });
+        };
+        document.querySelectorAll('.reveal-line').forEach(splitWords);
+
+        /* Reliable reveal via IntersectionObserver (fires even on fast scroll) */
+        const io = new IntersectionObserver((entries) => {
+            entries.forEach(e => {
+                if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+            });
+        }, { threshold: 0, rootMargin: '0px 0px -40px 0px' });
+        document.querySelectorAll('.gs-fade-up, .reveal-line').forEach(el => io.observe(el));
+
+        // Safety net: reveal anything in (or above) the viewport, on load and after scroll settles.
+        const revealInView = () => {
+            document.querySelectorAll('.gs-fade-up, .reveal-line').forEach(el => {
+                if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add('in');
+            });
+        };
+        requestAnimationFrame(revealInView);
+        window.addEventListener('load', revealInView);
+
+        /* Hero entrance timeline (one-shot, GSAP if present) */
+        if (window.gsap) {
+            gsap.timeline()
+                .fromTo('.gs-nav', { y: -20, opacity: 0 }, { y: 0, opacity: 1, duration: 1, ease: 'power3.out' })
+                .fromTo('.gs-hero-text', { opacity: 0 }, { opacity: 1, duration: 1 }, '-=0.5')
+                .fromTo('.gs-title-line', { yPercent: 110 }, { yPercent: 0, duration: 1, stagger: 0.12, ease: 'power4.out' }, '-=0.8')
+                .fromTo('.gs-hero-btn', { scale: 0.8, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: 'back.out(1.5)' }, '-=0.5')
+                .fromTo('.gs-hero-img', { yPercent: 40, opacity: 0 }, { yPercent: 20, opacity: 1, duration: 1.4, ease: 'power3.out' }, '-=1');
+        }
+    })();
+    </script>
+</body>
+</html>

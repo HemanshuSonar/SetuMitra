@@ -64,7 +64,7 @@ SetuMitra/
 ### Installation
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/HemanshuSonar/SetuMitra
 cd SetuMitra
 python3 -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate

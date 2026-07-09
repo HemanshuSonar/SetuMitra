@@ -23,6 +23,3 @@ instance/
 *.db
 *.sqlite
 
-# Uploaded files (auto-created at runtime; keep the folder via .gitkeep)
-app/static/uploads/*
-!app/static/uploads/.gitkeep
